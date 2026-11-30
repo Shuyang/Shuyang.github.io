@@ -1,36 +1,65 @@
 ---
 layout: default_markdown
-title: Vibe-coding fun with my kid
+title: Vibe Playing
+# Newest first. To add a game, add an entry at the top.
+games:
+  - name: Word Fall
+    path: word-fall
+    image: word-fall
+    date: Nov 2026
+    ai: Claude Code
+    note: "Type the falling raindrops, balloons, meteorites or comets before they land."
+  - name: Special Character Typing Game
+    path: typing
+    image: typing
+    date: Jun 2025
+    ai: Cursor
+    note: Type as many special characters as you can in 60 seconds.
+  - name: Kite Game
+    path: kite
+    image: kite
+    date: Jun 2025
+    ai: Cursor
+    note: Hit the bubbles with the kite, and avoid the birds.
+  - name: Multiplication Game
+    path: multiplication_game
+    image: multiplication
+    date: May 2025
+    ai: Cursor
+    note: Solve as many multiplication problems as you can in 60 seconds.
+  - name: Crab Game
+    path: crab
+    image: crab
+    date: May 2025
+    ai: Cursor
+    note: Catch as many crabs as you can in 60 seconds, without touching the claws.
 ---
+<style>
+.feed { margin-top: 36px; }
+.feed .item { position: relative; display: flex; gap: 24px; align-items: center; justify-content: space-between; margin: 0 0 28px; }
+.feed .thumb { flex: 0 0 96px; width: 96px; height: 72px; object-fit: cover; border-radius: 4px; }
+.feed p { margin: 0; color: #666; }
+.feed .name a { color: #222; font-weight: 700; }
+.feed .name a::after { content: ""; position: absolute; inset: 0; }
+.feed .item:hover .name a { color: #39c; }
+.feed .meta { font-size: 12px; }
+</style>
 
-This year, my 7-year-old and I have lots of fun vibe-coding together. Here are the games we created together.
+My daughter and I have lots of fun vibe-coding together. We started in 2025, when she was 6, and she is 8 now. Here are the games we created together, newest first, to show how both the AI and the kid have grown over time.
 
-Our workflow: she writes the 1-pager PRD, and we sit together to enter the prompts, and Cursor/Claude write all the code.
+Our workflow in 2025: she writes the 1-pager PRD, and we sit together to enter the prompts, and Cursor writes all the code.
 
-Click to play now! 
+Our workflow in 2026: she chats with Claude Code, while I side-prompt her occasionally.
 
-* [🦀 Crab Game](crab/)
-  * Catch as many crabs as you can in 60 seconds!
-  * Be careful! Don't touch the crawls (or the game ends)! 
-  * Your bag can only hold only 30 crabs (or the game ends)!
-
-
-* [✖️ Multiplication Game](multiplication_game/)
-  * Solve as many multiplication problems as you can in 60 seconds!
-  * Practice multiplication in a fun way!
-  * Learn math while playing!
-
-* [🪁 Kite Game](kite/)
-  * Control the kite to hit the bubbles to score points!
-  * Try not to hit the birds!
-
-
-* [Special Character Typing Game](typing/)
-  * Practice typing special characters!
-  * Type as many as you can in 60 seconds.
-  * Smart adjustment: characters you missed will show up more often in the next round.
-
-* [Word Fall](word-fall/)
-  * A typing game: type the falling raindrops, balloons, meteorites or comets before they land.
-  * Four modes from single letters to hard words.
-
+<div class="feed">
+{%- for game in page.games %}
+<div class="item">
+<div>
+<p class="name"><a href="{{ game.path }}/">{{ game.name }}</a></p>
+<p>{{ game.note }}</p>
+<p class="meta">{{ game.date }} · {{ game.ai }}</p>
+</div>
+<img class="thumb" src="screenshots/{{ game.image }}.png" alt="" width="96" height="72">
+</div>
+{%- endfor %}
+</div>
