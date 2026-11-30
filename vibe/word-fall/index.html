@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Fall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade, a winter night under a meteor shower
+   IDEA: a snow-globe village — words fall as comets, typing them shatters them
+   PICTURE: the live game board itself, sky to snowy rooftops, fills the housing
+   COLOUR and TYPE: deep winter teal night, snow white, coral comets; Rubik Mono One titles, JetBrains Mono words
+   LAYOUT: modest title, game board, HUD strip on top of board, one line of keys below */
+:root{color-scheme:dark;--bg:#0b1d26;--deep:#071419;--ink:#eef6f4;--mute:#8fb3b0;--coral:#ff6b5a;--mint:#7ff0d0;--card:#11303b}
+:root[data-theme=light]{color-scheme:light;--bg:#dcebe8;--ink:#0b1d26;--mute:#3d6662}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#dcebe8;--ink:#0b1d26;--mute:#3d6662}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,12px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+h1{font:400 clamp(26px,4vw,38px)/1.05 "Rubik Mono One",Rubik,sans-serif;margin:0;letter-spacing:.5px}
+header p{margin:0;color:var(--mute);font-size:15px}
+.game{position:relative;border-radius:22px;overflow:hidden;background:var(--deep);box-shadow:0 18px 50px -18px #0009,0 0 0 1px #ffffff14 inset;height:clamp(420px,62vh,620px);touch-action:manipulation}
+.game canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;color:#eef6f4;font:500 14px/1.2 Rubik,sans-serif;pointer-events:none;background:linear-gradient(#071419cc,#07141900)}
+.hud b{font:800 18px/1 "JetBrains Mono",monospace;margin-left:6px;font-variant-numeric:tabular-nums}
+.hud .sp{flex:1}
+.hud .combo b{color:var(--coral)}
+.over{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#071419b3;backdrop-filter:blur(3px);color:#eef6f4;text-align:center}
+.over[hidden]{display:none}
+.panel{max-width:440px}
+.panel h2{font:400 clamp(28px,5vw,44px)/1.05 "Rubik Mono One",sans-serif;margin:0 0 10px}
+.panel p{margin:0 0 18px;color:#b9d6d2}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.stats div{background:#ffffff10;border-radius:12px;padding:10px 8px}
+.stats span{display:block;font-size:13px;color:#9fc3bf}
+.stats strong{font:800 24px/1.2 "JetBrains Mono",monospace;white-space:nowrap}
+.levels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:18px}
+.levels button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #ffffff40;background:transparent;color:#eef6f4;font:500 15px Rubik,sans-serif;cursor:pointer}
+.levels button[aria-pressed=true]{background:#eef6f4;color:#071419;border-color:#eef6f4}
+.go{min-height:52px;padding:0 30px;border:0;border-radius:999px;background:var(--coral);color:#1a0703;font:700 18px Rubik,sans-serif;cursor:pointer;box-shadow:0 6px 0 #b83d2f}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #b83d2f}
+.hb{pointer-events:auto;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid #ffffff55;background:#07141999;color:#eef6f4;font:500 14px Rubik,sans-serif;cursor:pointer;margin:-6px 0}
+.hb:hover{background:#ffffff22}
+.alt{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.ghost{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #ffffff55;background:transparent;color:#eef6f4;font:500 16px Rubik,sans-serif;cursor:pointer}
+.ghost:hover{background:#ffffff1a}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.keys{margin:12px 2px 0;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 18px}
+kbd{font:600 12px "JetBrains Mono",monospace;border:1px solid currentColor;border-radius:6px;padding:1px 6px;margin-right:4px}
+#tap{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;font-size:16px}
+@media(max-width:600px){.hud{font-size:12px;gap:4px 12px}.hud b{font-size:15px}.hud .hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Word Fall</h1>
+    <p>Type the falling words before they land.</p>
+  </header>
+
+  <div class="game" id="game">
+    <canvas id="cv" aria-label="Game board"></canvas>
+    <div class="hud" aria-live="off">
+      <span>Score<b id="hScore">0</b></span>
+      <span>Level<b id="hLevel">1</b></span>
+      <span class="combo">Combo<b id="hCombo">×1</b></span>
+      <span class="sp"></span>
+      <span id="hWaterBox" hidden><span id="hWaterLbl">Water</span><b id="hWater">0/10</b></span>
+      <span class="hide-s">Accuracy<b id="hAcc">100%</b></span>
+      <span>WPM<b id="hWpm">0</b></span>
+      <button class="hb" id="hSound" aria-pressed="true">Sound on</button>
+      <button class="hb" id="hRestart" aria-label="Restart game">↻ Restart</button>
+    </div>
+
+    <div class="over" id="startOv">
+      <div class="panel">
+        <h2>Ready?</h2>
+        <p>Start typing any falling word to lock on. Finish it to smash it: balloons on Easy, meteorites on Normal, comets on Hard. On Easy you can let 10 balloons get by; on Normal and Hard each one that lands knocks out a house, and losing all five ends the game. New to typing? Pick Letters: type the raindrops before they splash — missed drops fill the water, and it's over when it reaches the flood line.</p>
+        <div class="levels" role="group" aria-label="Difficulty">
+          <button data-d="3" aria-pressed="false">Letters</button>
+          <button data-d="0" aria-pressed="true">Easy</button>
+          <button data-d="1" aria-pressed="false">Normal</button>
+          <button data-d="2" aria-pressed="false">Hard</button>
+        </div>
+        <button class="go" id="startBtn">Start</button>
+        <p style="margin:14px 0 0;font-size:14px" id="bestLine"></p>
+      </div>
+    </div>
+
+    <div class="over" id="pauseOv" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <p>Take a breath. The comets will wait.</p>
+        <button class="go" id="resumeBtn">Resume</button>
+        <div class="alt"><button class="ghost" id="pRestart">Restart</button><button class="ghost menuBtn">Change mode</button></div>
+      </div>
+    </div>
+
+    <div class="over" id="endOv" hidden>
+      <div class="panel">
+        <h2 id="endTitle">Lights out</h2>
+        <p id="endMsg"></p>
+        <div class="stats">
+          <div><span>Score</span><strong id="eScore">0</strong></div>
+          <div><span>Words</span><strong id="eWords">0</strong></div>
+          <div><span>Speed</span><strong id="eWpm">0 wpm</strong></div>
+          <div><span>Accuracy</span><strong id="eAcc">100%</strong></div>
+        </div>
+        <button class="go" id="againBtn">Play again</button>
+        <div class="alt"><button class="ghost menuBtn">Change mode</button></div>
+      </div>
+    </div>
+    <input id="tap" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
+  </div>
+
+  <div class="keys">
+    <span><kbd>a–z</kbd>type a word</span>
+    <span><kbd>Backspace</kbd>switch target</span>
+    <span><kbd>Esc</kbd>pause, restart or change mode</span>
+    <span><kbd>Enter</kbd>start</span>
+  </div>
+</div>
+
+<script>
+{
+const WORDS = ("sky star snow moon cold glow wind frost light night spark pine lamp roof cozy warm tea pie bake leaf gold fire ember quiet calm drift cloud comet orbit glide swift brave quick jump river stone field crisp maple cider apple cocoa scarf mitten blanket candle lantern window chimney village harbor meadow forest thunder whisper shimmer sparkle twinkle glacier crystal journey kindle cinder marble velvet copper silver orchard pumpkin harvest feather sweater evening morning shadow rocket planet galaxy nebula meteor horizon compass voyage keyboard letters rhythm puzzle wonder giggle bubble pebble mellow breeze summit canyon tundra aurora icicle snowfall moonbeam starlight firelight daydream marshmallow gingerbread peppermint constellation snowflake avalanche wanderlust telescope butterscotch cranberry blizzard fireplace thankful gratitude together homemade festival midnight sunrise lighthouse waterfall tumble zigzag quartz jazz fizz kayak oxygen voltage zephyr quiver jigsaw the and for are but not you all any can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use act add age ago aid aim air arm art ask bad bag bar bat bed bee big bit box bus buy cab cap car cat cow cry cup cut dad dig dog dot dry ear eat egg end eye fan far fat few fit fix fly fog fox fun gap gas gem gum gym hat hen hit hop hot hug ice ink jam jar jet job jog joy key kid kit lab lap law leg lid lip log lot low map mat mix mom mud mug net nod nut oak odd oil owl own pad pan pat paw pay pen pet pig pin pit pot pub rag ram rat raw red rib rid rim rip rod row rub rug run sad sat saw sea set sew shy sip sit six ski sob son sow spy sum sun tab tag tan tap tar tax ten tie tin tip toe top toy try tub tug van vet wax web wet win wit yes yet zip zoo able back ball band bank barn base bath bead beam bean bear beat bell belt bend bike bird bite blue boat body bold bone book boot bowl brag bulb bump burn bush busy cake camp card care cart case cave chat chef chin chip city clap clay clip club coal coat code coin cook cool copy corn crab crew crop crow cube cute dark dart dash date dawn deal deep deer desk dice dish dive dock door dove down draw drop drum duck dune dust duty each earn east easy edge fact fair fall fame farm fast fern film find fine fish flag flat flip flow foam fold folk food foot fork form fort free frog fuel full gate gear gift girl give glad glue goal goat golf good gown grab gray grin grip grow gust hair half hall hand harp hawk heat help herb hero hide high hike hill hint hive hold hole home hood hook hope horn hose huge hunt idea iron isle join joke just keen keep kind king kite knee knit knot lace lake lamb land lane last late lawn lazy lean left lens life lift lily lime line link lion list live load loaf lock loft long loop loud love luck lung made mail main make mane mask mast meal melt menu mild milk mind mint mist mole moss moth move much mule nail name neat neck nest news next nice node noon nose note oven pace pack page pail pair palm park part path peak pear pink pipe plan play plot plum poem pond pony pool pour pure push quiz race raft rain ramp rest rice ride ring road roar robe rock room root rope rose ruby rule rush safe sail salt sand seal seed shed ship shoe shop show sign silk sing sink size skip slip slow soap sock soft soil song soup spin stem step stew stir swan swim tail tale tall tame tank task team tent test tide tile time tiny toad tone tool tour town tree trip tuba tune vase vast vine vote wade walk wall wave weed well west whip wide wild wing wise wish wolf wood wool word work yard yarn year yell zero zone about above actor adult after again agree alarm alive allow alone along amber angel angle ankle apron arena argue arrow aside award awake badge baker beach beard begin bench berry birch black blade blank blaze blend block bloom board boost booth brain bread break brick bride brief bring broad brook brown brush build bunch cabin cable camel candy canoe cargo carry catch chain chair chalk charm chart chase cheer chess chest chick child chill choir chord civic claim class clean clear clerk cliff climb clock close cloth clown coach coast coral couch count cover craft crane crash crawl cream creek crowd crown crumb crust curve daily daisy dance delta depth diary dizzy dough drain drama dream dress drill drink drive eager eagle early earth eight elbow empty enjoy enter equal error essay event exact extra fable faith fancy feast fence fever fifty final flame flash fleet float flock flood floor flour fluid flute focus forge forty frame fresh fruit funny giant glass globe glove grace grade grain grand grape grass great green grill group guard guess guide habit happy harsh heart heavy hedge hello honey horse hotel house human humor ideal image index inner input ivory jelly jewel joint juice knife label lance large laser laugh layer learn lemon level limit linen lodge lucky lunar lunch magic major mango march marsh match mayor medal metal meter might model money month motor mouse mouth movie music never ninja noble noise north novel nurse ocean offer olive onion opera order otter outer owner paint panda panel paper party pasta patch pause peace peach pearl pedal penny phone photo piano piece pilot pinch pitch pizza place plain plane plant plate plaza point polar porch power press price pride prize proud pupil puppy quack queen quilt quite quote radar radio rapid raven reach ready relax reply rider ridge right roast robin robot rocky round route royal ruler rural salad sauce scale scene scent scoop score scout shade shake shape share shark sharp sheep shelf shell shine shiny shirt shore short shout sight skate skill skirt sleep slice slide slope smart smile smoke snack snail snake solar solid sound south space spare speak speed spell spend spice spoon sport spray squad stack staff stage stair stamp stand start state steam steel stick still stool storm story stove straw strip study style sugar sunny super swamp sweet swing sword table taste teach thank theme thick thing think three throw thumb tiger timer toast today topic torch total touch towel tower track trade trail train treat trend trial tribe trick truck truly trunk trust truth tulip twist uncle under union unity upper urban usual valid value valve video visit vital vivid voice wagon waltz watch water whale wheat wheel while white whole wince woman world worry write young youth zebra across action active admire adventure advice afford almond always amount animal answer anyone appear arctic around arrive artist asleep attend autumn avenue backup badger bakery ballet bamboo banana banner barrel basket beacon beaver become before behind better beyond bicycle binder biscuit blossom border borrow bottle bottom bounce branch breath bridge bright broken bronze bucket budget bundle burrow butter button cactus camera carpet carrot castle casual cattle celery center cereal chance change charge cheese cherry chorus circle circus clever closet clover coffee collar colony comedy common corner cotton cougar county course cousin coyote crayon create credit cricket crisis cuddle custom dancer danger debate decade decide defend degree dentist desert design detail device dinner direct doctor dollar donkey double dragon drawer driver during easily eclipse effect effort eleven emerald empire enable energy engine enough escape expert fabric falcon family famous farmer father fellow figure filter finger finish flavor flight flower follow forget formal fossil fourth friend frozen future garage garden garlic gather gentle ginger glider golden gopher gravel guitar hammer handle happen hardly health height helmet hiking hockey honest hornet hunger hunter hurdle island jacket jaguar jersey jingle jockey jungle junior kennel kettle kidney kitten ladder lagoon launch lawyer leader legend lesson letter lights lizard lobster locker lumber magnet mammal manner market medium melody member memory method middle minute mirror modern moment monkey mostly mother motion museum muffin muscle nature nearby needle nephew nickel nimble noodle normal number object office oyster paddle palace parade parent parrot pencil people pepper period person pickle pillow pocket poetry potato powder praise pretty prince public puddle puffin puppet rabbit racket raisin random rattle reason recipe record reggae remote repair rescue result reward ribbon riddle rodent rubber saddle safety salmon sample saucer scroll season second secret select shield shower signal simple singer sister sleepy slogan smooth soccer socket spider spiral spirit splash spring sprout square squash stable statue steady sticky stream street strong studio summer sunset supper switch symbol tablet tackle talent target teapot temple tender tennis thirty thread throne ticket timber tomato tongue toward travel trophy turkey turtle tuxedo twelve unique unless useful valley violet violin vision waffle walnut wander warmth weasel weekly winner winter wizard wooden worker yellow yogurt zipper acrobat airport ancient anybody apricot archery article attempt average awesome balance balloon bandage battery bedroom believe biology blender bookend boulder bracket brother buffalo builder cabbage cabinet caramel careful cartoon catalog ceiling century chamber channel chapter charity chicken citizen classic climate cluster coconut collect college combine comfort company complex concert control cottage country courage culture curious current cushion custard cyclone daylight deliver dessert diamond dolphin drizzle dynamic earring eastern elegant element elephant embrace emperor endless example explore express factory faithful fantasy fiction firefly fishing flannel flicker florist forever fortune forward freedom freight frisbee furnace gallery garment general genuine giraffe goggles gorilla gravity greeting habitat haircut hamster harmony healthy hearing heating helpful history holiday hundred husband iceberg imagine improve include insight instant jasmine jewelry journal jukebox justice kingdom kitchen knuckle laundry leather lettuce library lullaby machine mailbox mammoth mansion meaning measure meeting message million mineral minimum miracle mission mixture monster musical mystery napkin natural neither network nothing nowhere oatmeal octopus officer opinion ostrich outdoor outside package painter pajamas pancake panther partner passage passion patient pattern payment peacock pelican penguin percent perfect pianist picture pilgrim pioneer plastic pleasant popcorn portion postage pottery poultry predict premium present problem process product program project promise protect provide pudding pyramid quality quarter radiant rainbow reading reality receipt recycle reflect regular related replace request respect revenue rooster routine sailing sandals sardine satisfy scholar science scooter scratch seaweed section serious service session shelter sixteen skating sketch slipper snowman society soldier someday special spinach sponsor station stomach storage strange student subject success support surface surgeon swallow teacher tension texture tonight tornado tourist traffic trumpet tuesday typical uniform unknown upgrade utensil vacuum variety vehicle venture version victory vintage visitor volcano walrus warrior weather website wedding weekend welcome western whisker whistle without witness wrestle aardvark absolute accident activity addition airplane alphabet anything appetite applause aquarium baseball bathroom birthday bookcase brochure building business calendar campfire cardinal carnival casserole cathedral champion chipmunk chocolate cinnamon classroom clothing coaching cockatoo colorful computer confetti consumer continue creature crossing cupboard customer daughter december decision delicate delivery designer dinosaur director discover distance doghouse doorbell dragonfly dumpling earnings electric elevator employee engineer entrance envelope equality evidence exercise february feedback fireside firework flamingo football fountain fragrant friendly frontier gardener generous gingham goldfish graceful grandson grateful hairbrush hamburger handbook handsome happiness hardware headline heritage highland hilltop homework hospital increase industry innocent internet inventor jellyfish junction kangaroo knapsack landmark language laughter lavender learning lemonade lifetime lighting lollipop magazine mandarin marathon marigold material medicine mischief molecule monument mosquito mountain mushroom national neighbor notebook november numerous ornament overcoat painting pancakes paradise parakeet passport patience peaceful pedestal personal pineapple pinwheel platform pleasure plumbing popsicle porridge positive possible practice precious pretzels princess property question quotient rainfall raindrop reindeer research reunion sandwich sapphire scramble seashell sentence shoulder sidewalk skeleton snowball software solution sombrero souvenir spaghetti sparrow splendid sprinkle squirrel stairway standard starfish sterling sunlight sunshine surprise sweetest swimming teaspoon terrific thousand thursday tomorrow toolshed treasure triangle tricycle umbrella universe vacation valuable vanilla vineyard vitamins waterway weekdays whatever woodland yourself afternoon alligator ambulance amusement apartment architect astronaut attention backpack bluebird bumblebee butterfly calculator candlelight carpenter caterpillar celebrate chameleon character chemistry chopsticks classical community companion conductor confident crocodile crossword dandelion detective different direction discovery dishwasher education emergency encounter equipment excellent excitement fisherman flashlight forecast fragment gentleman geography grasshopper grocery hailstorm harmonica hedgehog helicopter hurricane important incredible insurance invention jumpstart knowledge landscape lightning limestone lumberjack macaroni magnitude marmalade microphone microwave milkshake moonlight motorcycle mysterious newspaper nightfall nightingale nutrition octagon orchestra organized ourselves paperback parachute playground porcupine president principal pumpernickel quicksand raspberry rectangle remember reservoir restaurant rhinoceros saxophone scarecrow scientist screwdriver seventeen signature somewhere spaceship spectacle stopwatch strawberry submarine sunflower superhero symphony telephone temperature thermometer thumbnail thunderstorm toothbrush tradition trampoline treehouse turquoise underwater undertake vegetable volunteer watermelon wednesday wheelbarrow wilderness wonderful woodpecker xylophone yesterday appreciate basketball blackboard blueberry breakfast broccoli candlestick cantaloupe cappuccino chandelier cheerleader commotion daffodil earthquake electricity enormous everything everywhere extraordinary fingernail grandfather grandmother grapefruit hummingbird imagination independent instrument kindergarten laboratory lemongrass mathematics motorboat neighborhood photograph pomegranate refrigerator salamander skateboard snowboard sunglasses tambourine thanksgiving understand vocabulary watercolor windmill wristwatch").split(" ");
+const DIFF = [{speed:.75,spawn:1.25},{speed:1,spawn:1},{speed:1.3,spawn:.8},{speed:.55,spawn:1.15,letters:true}];
+const ABC = "abcdefghijklmnopqrstuvwxyz";
+const THEMES = [
+  {sky:["#4aa8e8","#9fd6f6","#e4f5ff"], stars:0, body:"sun", clouds:"#ffffffe6", hills:"#5fb366", ground:["#8fd36f","#4f9a48"], cap:"#7a4a3a", air:"none"},
+  {sky:["#160a26","#45163a","#a8402c"], stars:.8, body:"planet", hills:"#5a2324", ground:["#c8693a","#7a3420"], cap:"#e9a476", air:"embers"},
+  {sky:["#06121a","#0f3240","#1d5160"], stars:1, body:"moon", hills:"#133e4a", ground:["#e9f4f2","#a9c9c6"], cap:"#f4fbfa", air:"snow"},
+  {sky:["#2e3a46","#56687a","#7f909c"], stars:0, body:"none", clouds:"#3d4a56", hills:"#45595f", ground:["#6f8a6e","#4a6250"], cap:"#f4fbfa", air:"rain"}
+];
+const clouds = Array.from({length:6}, (_, i) => ({x:i/6 + Math.random()*.1, y:.1 + Math.random()*.28, r:.03 + Math.random()*.025, s:.6 + Math.random()*.8}));
+const BALLOONS = ["#ff8a7a","#ffd166","#8ee3c8","#9cc8ff","#f5a3d8","#c3a6ff","#ffb26b"];
+const shade = hex => { const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c*.62).toString(16).padStart(2, "0"); return "#" + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); };
+const BURST = [null, ["#ffb35c","#ff7a3d","#8a7a6c","#fff1d6"], ["#ff6b5a","#ffd3c9","#7ff0d0","#ffffff"], ["#4fb6e6","#c9f1ff","#9ad9f5","#ffffff"]];
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), game = $("game"), tap = $("tap");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 0, H = 0, dpr = 1;
+const resize = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr; layoutHouses(); };
+
+let best = 0;
+try { best = +localStorage.getItem("wordfall-best") || 0; } catch(e) {}
+let diff = 0;
+try { diff = +localStorage.getItem("wordfall-diff") || 0; } catch(e) {}
+if (!(diff >= 0 && diff < 4)) diff = 0;
+
+const stars = Array.from({length:110}, () => ({x:Math.random(), y:Math.random()*.75, r:Math.random()*1.4+.3, p:Math.random()*6}));
+const flakes = Array.from({length:60}, () => ({x:Math.random(), y:Math.random(), s:Math.random()*.6+.4}));
+let houses = [];
+function layoutHouses(){
+  const n = 5, alive = houses.length ? houses.map(h => h.alive) : Array(n).fill(true);
+  houses = Array.from({length:n}, (_,i) => ({x:(i+.5)*W/n, w:Math.min(78, W/n*.62), h:0, alive:alive[i], hue:i}));
+  houses.forEach((h,i) => h.h = h.w*(.75 + (i%2)*.18));
+}
+
+let S = null;
+function newState(){
+  return {words:[], parts:[], score:0, level:1, combo:1, cleared:0, keys:0, good:0, chars:0, playTime:0, spawnT:.6, target:null, running:false, paused:false, shake:0, flash:0, water:0, waterShown:0};
+}
+S = newState();
+
+const groundY = () => H - Math.max(46, H*.1);
+const font = () => `800 ${DIFF[diff].letters ? (W < 520 ? 20 : 24) : (W < 520 ? 16 : 19)}px "JetBrains Mono", monospace`;
+
+function pickWord(){
+  if (DIFF[diff].letters){
+    const free = [...ABC].filter(c => !S.words.some(o => o.text === c));
+    const pool = free.length ? free : [...ABC];
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  const maxLen = Math.min(4 + S.level, 13), minLen = S.level > 5 ? 5 : 3;
+  const onScreen = new Set(S.words.map(w => w.text[0]));
+  let pool = WORDS.filter(w => w.length >= minLen && w.length <= maxLen && !onScreen.has(w[0]));
+  if (!pool.length) pool = WORDS.filter(w => w.length <= maxLen && !S.words.some(o => o.text === w));
+  return pool[Math.floor(Math.random()*pool.length)] || "snow";
+}
+function spawn(){
+  const text = pickWord();
+  ctx.font = font();
+  const tw = ctx.measureText(text).width + 24;
+  let x = 0;
+  for (let t = 0; t < 8; t++){
+    x = 12 + Math.random()*Math.max(1, W - tw - 24);
+    if (!S.words.some(o => o.y < (diff === 0 ? 170 : 90) && x < o.x + o.w + 10 && x + tw + 10 > o.x)) break;
+  }
+  const d = DIFF[diff];
+  const fall = Math.max(4.2, 13 - S.level*.85) / d.speed;
+  const rock = Array.from({length:11}, () => .88 + Math.random()*.2);
+  const craters = Array.from({length:3}, () => [(Math.random()-.5)*1.3, (Math.random()-.5)*.9, .12 + Math.random()*.12]);
+  const col = BALLOONS[Math.floor(Math.random()*BALLOONS.length)];
+  S.words.push({text, typed:0, x, y:58, w:tw, v:(groundY()-58)/fall, wob:Math.random()*6, rock, craters, col});
+}
+
+function burst(x, y, n, colors){
+  if (reduce) n = Math.ceil(n/3);
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*Math.PI*2, s = 60 + Math.random()*220;
+    S.parts.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 60, life:1, c:colors[i % colors.length], r:2 + Math.random()*3});
+  }
+}
+
+
+/* ---------- sound (synthesised with Web Audio, no files) ---------- */
+let actx = null, muted = false;
+try { muted = localStorage.getItem("wordfall-muted") === "1"; } catch(e) {}
+function audioOn(){
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+  } catch(e) { actx = null; }
+}
+function tone(f, dur, type = "sine", vol = .1, to = null, delay = 0){
+  if (muted || !actx) return;
+  try {
+    const t0 = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + .02);
+  } catch(e) {}
+}
+let noiseBuf = null;
+function noise(dur, vol = .2, freq = 1000, ftype = "lowpass", delay = 0, to = null){
+  if (muted || !actx) return;
+  try {
+    if (!noiseBuf){ noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; }
+    const t0 = actx.currentTime + delay, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = noiseBuf; f.type = ftype; f.frequency.setValueAtTime(freq, t0);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    src.connect(f).connect(g).connect(actx.destination); src.start(t0); src.stop(t0 + dur + .02);
+  } catch(e) {}
+}
+const sfx = {
+  key(){ tone(1100 + Math.random()*200, .035, "square", .025); },
+  miss(){ tone(150, .16, "sawtooth", .05, 90); },
+  done(combo){
+    const up = 1 + (combo - 1)*.06;
+    if (DIFF[diff].letters){ tone(420*up, .14, "sine", .18, 1300*up); tone(1600*up, .06, "sine", .05, null, .05); }
+    else if (diff === 0){ noise(.09, .35, 2500, "highpass"); tone(700*up, .07, "triangle", .1, 250); }
+    else if (diff === 1){ noise(.4, .4, 900, "lowpass", 0, 120); tone(120*up, .35, "sine", .25, 45); }
+    else { tone(880*up, .3, "sine", .1); tone(1320*up, .35, "sine", .07, null, .07); tone(1760*up, .4, "sine", .04, null, .14); }
+  },
+  land(){
+    if (DIFF[diff].letters){ noise(.3, .25, 1400, "bandpass", 0, 400); tone(300, .12, "sine", .08, 120); }
+    else if (diff === 0){ noise(.35, .18, 3000, "highpass", 0, 600); tone(500, .3, "triangle", .05, 120); }
+    else { noise(.55, .45, 600, "lowpass", 0, 80); tone(90, .5, "sine", .3, 35); }
+  },
+  level(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, "triangle", .09, null, i*.08)); },
+  over(){ [392, 330, 262, 196].forEach((f, i) => tone(f, .32, "triangle", .1, null, i*.18)); },
+  start(){ tone(660, .1, "triangle", .08); tone(990, .14, "triangle", .08, null, .09); }
+};
+function setMuted(m){
+  muted = m;
+  try { localStorage.setItem("wordfall-muted", m ? "1" : "0"); } catch(e) {}
+  $("hSound").textContent = m ? "Sound off" : "Sound on";
+  $("hSound").setAttribute("aria-pressed", String(!m));
+}
+
+function miss(){
+  S.keys++; S.combo = 1; if (!reduce) S.shake = .22; S.flash = .2; sfx.miss();
+}
+function typeChar(ch){
+  if (!S.running || S.paused) return;
+  ch = ch.toLowerCase();
+  if (!/^[a-z]$/.test(ch)) return;
+  let w = S.target;
+  if (!w){
+    const cands = S.words.filter(o => o.text[0] === ch).sort((a,b) => b.y - a.y);
+    if (!cands.length) return miss();
+    w = S.target = cands[0]; w.typed = 0;
+  }
+  if (w.text[w.typed] === ch){
+    S.keys++; S.good++; w.typed++;
+    if (w.typed < w.text.length) sfx.key(); else sfx.done(S.combo);
+    if (w.typed === w.text.length){
+      S.score += w.text.length * 10 * S.combo;
+      S.chars += w.text.length + 1;
+      S.combo = Math.min(S.combo + 1, 9);
+      S.cleared++;
+      burst(w.x + w.w/2, w.y, diff === 0 ? 34 : 26, BURST[diff] || [w.col, ...BALLOONS.slice(0, 4), "#ffffff"]);
+      S.words.splice(S.words.indexOf(w), 1);
+      S.target = null;
+      if (S.cleared % 10 === 0) { S.level++; S.flash = -.6; sfx.level(); }
+    }
+  } else miss();
+  hud();
+}
+
+function hud(){
+  $("hScore").textContent = S.score.toLocaleString();
+  $("hLevel").textContent = S.level;
+  $("hCombo").textContent = "×" + S.combo;
+  $("hAcc").textContent = acc() + "%";
+  $("hWpm").textContent = wpm();
+  $("hWaterBox").hidden = !(DIFF[diff].letters || diff === 0);
+  $("hWaterLbl").textContent = diff === 0 ? "Missed" : "Water";
+  $("hWater").textContent = S.water + "/" + WATER_MAX;
+}
+const acc = () => S.keys ? Math.round(S.good/S.keys*100) : 100;
+const wpm = () => S.playTime > 3 ? Math.round(S.chars/5/(S.playTime/60)) : 0;
+
+function landed(w){
+  if (diff === 0){
+    S.water++; sfx.land();
+    burst(w.x + w.w/2, w.y, 18, [w.col, shade(w.col), "#ffffff"]);
+    S.combo = 1;
+    if (S.target === w) S.target = null;
+    hud();
+    if (S.water >= WATER_MAX) end();
+    return;
+  }
+  if (DIFF[diff].letters){
+    S.water++; sfx.land();
+    burst(w.x + w.w/2, waterY(), 22, ["#4fb6e6","#c9f1ff","#ffffff"]);
+    S.combo = 1;
+    if (S.target === w) S.target = null;
+    hud();
+    if (S.water >= WATER_MAX) end();
+    return;
+  }
+  const alive = houses.filter(h => h.alive);
+  if (!alive.length) return;
+  const cx = w.x + w.w/2;
+  const h = alive.reduce((a,b) => Math.abs(b.x-cx) < Math.abs(a.x-cx) ? b : a);
+  h.alive = false; sfx.land();
+  burst(h.x, groundY() - h.h/2, 34, ["#ff6b5a","#ffb199","#5b7d86","#eef6f4"]);
+  if (!reduce) S.shake = .45;
+  S.combo = 1;
+  if (S.target === w) S.target = null;
+  if (!houses.some(h => h.alive)) end();
+}
+
+function start(){
+  audioOn(); sfx.start();
+  S = newState(); S.running = true;
+  houses.forEach(h => h.alive = true);
+  $("startOv").hidden = true; $("endOv").hidden = true; $("pauseOv").hidden = true;
+  hud(); focusTap();
+}
+function end(){
+  S.running = false; sfx.over();
+  const isBest = S.score > best;
+  if (isBest){ best = S.score; try { localStorage.setItem("wordfall-best", best); } catch(e) {} }
+  $("endTitle").textContent = isBest && best > 0 ? "New best!" : DIFF[diff].letters ? "Flooded!" : diff === 0 ? "Out of balloons" : "Lights out";
+  $("endMsg").textContent = `You reached level ${S.level}. Best score: ${best.toLocaleString()}.`;
+  $("eScore").textContent = S.score.toLocaleString();
+  $("eWords").textContent = S.cleared;
+  $("eWpm").textContent = wpm() + " wpm";
+  $("eAcc").textContent = acc() + "%";
+  $("endOv").hidden = false;
+  setTimeout(() => $("againBtn").focus(), 50);
+}
+function pause(on){
+  if (!S.running) return;
+  S.paused = on; $("pauseOv").hidden = !on;
+  if (on) $("resumeBtn").focus(); else focusTap();
+}
+function focusTap(){ try { tap.focus({preventScroll:true}); } catch(e) {} }
+
+/* ---------- drawing ---------- */
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function drawScene(t){
+  const th = THEMES[diff];
+  const g = ctx.createLinearGradient(0,0,0,H);
+  th.sky.forEach((c,i) => g.addColorStop(i/(th.sky.length-1), c));
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  if (th.stars){
+    for (const s of stars){
+      ctx.globalAlpha = (.35 + .65*Math.abs(Math.sin(t*.0012 + s.p))) * th.stars * (1 - s.y*.9);
+      ctx.fillStyle = "#eef6f4"; ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  const mx = W*.84, my = H*.2, mr = Math.min(46, W*.06);
+  if (th.body === "moon"){
+    const mg = ctx.createRadialGradient(mx,my,mr*.3,mx,my,mr*3.2);
+    mg.addColorStop(0,"#fff6e844"); mg.addColorStop(1,"#fff6e800");
+    ctx.fillStyle = mg; ctx.fillRect(mx-mr*4,my-mr*4,mr*8,mr*8);
+    ctx.fillStyle = "#f7f1e3"; ctx.beginPath(); ctx.arc(mx,my,mr,0,7); ctx.fill();
+    ctx.fillStyle = "#e3dccb"; ctx.beginPath(); ctx.arc(mx-mr*.3,my-mr*.2,mr*.18,0,7); ctx.arc(mx+mr*.35,my+mr*.3,mr*.12,0,7); ctx.fill();
+  } else if (th.body === "planet"){
+    const pr = mr*1.5, px = W*.8, py = H*.24;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-.35);
+    ctx.strokeStyle = "#f3c79a88"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(0, 0, pr*1.9, pr*.42, 0, Math.PI, Math.PI*2); ctx.stroke();
+    const pg = ctx.createRadialGradient(-pr*.4, -pr*.4, pr*.1, 0, 0, pr);
+    pg.addColorStop(0, "#ffd6a0"); pg.addColorStop(.6, "#d9774a"); pg.addColorStop(1, "#7a2f2a");
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, pr, 0, 7); ctx.fill();
+    ctx.fillStyle = "#00000022"; ctx.fillRect(-pr, -pr*.15, pr*2, pr*.12); ctx.fillRect(-pr, pr*.25, pr*2, pr*.08);
+    ctx.strokeStyle = "#f3c79acc"; ctx.beginPath(); ctx.ellipse(0, 0, pr*1.9, pr*.42, 0, 0, Math.PI); ctx.stroke();
+    ctx.restore();
+  } else if (th.body === "sun"){
+    const sg2 = ctx.createRadialGradient(mx,my,mr*.4,mx,my,mr*4);
+    sg2.addColorStop(0,"#fff7c288"); sg2.addColorStop(1,"#fff7c200");
+    ctx.fillStyle = sg2; ctx.fillRect(mx-mr*5,my-mr*5,mr*10,mr*10);
+    ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(mx,my,mr,0,7); ctx.fill();
+  }
+  if (th.clouds){
+    for (const c of clouds){
+      const cx = ((c.x + t*.000006*c.s) % 1.3 - .15) * W, cy = c.y*H, r = c.r*Math.min(W, 900);
+      ctx.fillStyle = th.clouds;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.arc(cx + r*1.1, cy + r*.2, r*.8, 0, 7); ctx.arc(cx - r*1.05, cy + r*.25, r*.7, 0, 7); ctx.arc(cx + r*.3, cy - r*.45, r*.75, 0, 7); ctx.fill();
+      ctx.fillRect(cx - r*1.6, cy + r*.25, r*3.4, r*.7);
+    }
+  }
+  // far hills
+  ctx.fillStyle = th.hills;
+  ctx.beginPath(); ctx.moveTo(0,groundY()-30);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, groundY() - 34 - Math.sin(x*.012)*18 - Math.sin(x*.031)*8);
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.fill();
+  // ground
+  const gy = groundY();
+  const sg = ctx.createLinearGradient(0,gy,0,H); sg.addColorStop(0,th.ground[0]); sg.addColorStop(1,th.ground[1]);
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0,gy+6);
+  for (let x = 0; x <= W; x += 24) ctx.lineTo(x, gy + Math.sin(x*.02)*4);
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.fill();
+  if (th.body === "planet"){
+    ctx.fillStyle = "#00000026";
+    for (let i = 0; i < 6; i++){ ctx.beginPath(); ctx.ellipse((i*.19 + .05)*W, gy + 14 + (i%3)*10, 22 + (i%2)*14, 4 + (i%2)*2, 0, 0, 7); ctx.fill(); }
+  }
+  if (DIFF[diff].letters){ drawWater(t); return; }
+  if (diff === 0) return;
+  // houses
+  const walls = ["#ff6b5a","#3f8f8a","#f2b8a2","#2f6f86","#d9574a"];
+  for (const h of houses){
+    const x = h.x - h.w/2, y = gy - h.h + 4;
+    if (h.alive){
+      ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(h.x, gy+6, h.w*.62, 6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = walls[h.hue]; ctx.fillRect(x, y + h.h*.38, h.w, h.h*.62);
+      ctx.fillStyle = "#00000022"; ctx.fillRect(x + h.w*.78, y + h.h*.38, h.w*.22, h.h*.62);
+      ctx.fillStyle = "#24343c"; ctx.beginPath(); ctx.moveTo(x - h.w*.1, y + h.h*.42); ctx.lineTo(h.x, y); ctx.lineTo(x + h.w*1.1, y + h.h*.42); ctx.fill();
+      ctx.fillStyle = THEMES[diff].cap; ctx.beginPath(); ctx.moveTo(x - h.w*.12, y + h.h*.42); ctx.lineTo(h.x, y - 3); ctx.lineTo(x + h.w*1.12, y + h.h*.42); ctx.lineTo(x + h.w*.95, y + h.h*.36); ctx.lineTo(h.x, y + h.h*.08); ctx.lineTo(x + h.w*.05, y + h.h*.36); ctx.fill();
+      const ww = h.w*.22, wy = y + h.h*.55;
+      const flick = .85 + .15*Math.sin(t*.004 + h.hue*2);
+      ctx.fillStyle = `rgba(255,214,140,${flick})`;
+      ctx.shadowColor = "#ffd68c"; ctx.shadowBlur = 14;
+      ctx.fillRect(x + h.w*.16, wy, ww, ww); ctx.fillRect(x + h.w*.6, wy, ww, ww);
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.fillStyle = "#3a4a50";
+      ctx.beginPath(); ctx.moveTo(x, gy+4); ctx.lineTo(x + h.w*.15, gy - h.h*.25); ctx.lineTo(x + h.w*.4, gy - h.h*.12); ctx.lineTo(x + h.w*.65, gy - h.h*.32); ctx.lineTo(x + h.w, gy+4); ctx.fill();
+      ctx.fillStyle = THEMES[diff].ground[0]; ctx.fillRect(x - 4, gy, h.w + 8, 6);
+    }
+  }
+}
+
+const WATER_MAX = 10;
+const waterTop = () => H*.42;
+const waterY = () => groundY() + 6 - (S.waterShown/WATER_MAX)*(groundY() + 6 - waterTop());
+function drawWater(t){
+  const wy = waterY();
+  // flood line marker
+  ctx.setLineDash([6,8]); ctx.strokeStyle = "#ff6b5a88"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, waterTop()); ctx.lineTo(W, waterTop()); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#ff6b5acc"; ctx.font = '500 12px Rubik, sans-serif'; ctx.fillText("Flood line", 12, waterTop() - 8);
+  const wave = (x, a, s) => wy + Math.sin(x*.018 + t*.002*s)*a + Math.sin(x*.041 - t*.0013*s)*a*.5;
+  const g = ctx.createLinearGradient(0, wy, 0, H);
+  g.addColorStop(0, "#4fb6e6dd"); g.addColorStop(1, "#0e4f7aee");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, wave(x, 5, 1));
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#e6f8ffcc"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let x = 0; x <= W + 12; x += 12) x ? ctx.lineTo(x, wave(x, 5, 1)) : ctx.moveTo(x, wave(x, 5, 1));
+  ctx.stroke();
+  // ripples on the surface
+  ctx.strokeStyle = "#ffffff40"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 6; i++){
+    const rx = ((i*0.19 + t*.00003*(i%2 ? 1 : -1)) % 1 + 1) % 1 * W, ry = wy + 18 + i*9;
+    if (ry < H - 4){ ctx.beginPath(); ctx.ellipse(rx, ry, 26, 3, 0, 0, 7); ctx.stroke(); }
+  }
+}
+
+function drawWords(dt){
+  ctx.font = font(); ctx.textBaseline = "middle";
+  const bh = W < 520 ? 30 : 36;
+  if (DIFF[diff].letters){
+    ctx.textAlign = "center";
+    for (const w of S.words){
+      const cx = w.x + w.w/2, R = bh*.62, top = w.y - R*2.3;
+      // teardrop: pointed tip on top, round belly
+      ctx.beginPath();
+      ctx.moveTo(cx, top);
+      ctx.bezierCurveTo(cx + R*.35, w.y - R*1.4, cx + R, w.y - R*.75, cx + R, w.y);
+      ctx.arc(cx, w.y, R, 0, Math.PI);
+      ctx.bezierCurveTo(cx - R, w.y - R*.75, cx - R*.35, w.y - R*1.4, cx, top);
+      ctx.closePath();
+      const dg = ctx.createRadialGradient(cx - R*.35, w.y - R*.35, R*.1, cx, w.y, R*1.3);
+      dg.addColorStop(0, "#c9f1ff"); dg.addColorStop(.55, "#4fb6e6"); dg.addColorStop(1, "#1f6fa8");
+      ctx.shadowColor = "#7fd3ff"; ctx.shadowBlur = 14;
+      ctx.fillStyle = dg; ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#e6f8ff99"; ctx.stroke();
+      // shine
+      ctx.fillStyle = "#ffffffb3";
+      ctx.beginPath(); ctx.ellipse(cx - R*.45, w.y - R*.45, R*.14, R*.28, -.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#06263a"; ctx.fillText(w.text, cx, w.y + 2);
+    }
+    ctx.textAlign = "start";
+    return;
+  }
+  for (const w of S.words){
+    const isT = w === S.target;
+    const cx = w.x + w.w/2;
+    const done = w.text.slice(0, w.typed), rest = w.text.slice(w.typed), tx = w.x + 12;
+    if (diff === 1){ // meteorite
+      const rx = w.w/2 + 6, ry = bh*.78;
+      // fire trail
+      const fg = ctx.createLinearGradient(cx, w.y - bh*3.2, cx, w.y);
+      fg.addColorStop(0, "rgba(255,120,40,0)"); fg.addColorStop(.6, "rgba(255,140,50,.45)"); fg.addColorStop(1, "rgba(255,220,120,.85)");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(cx - rx*.85, w.y - ry*.2); ctx.quadraticCurveTo(cx - rx*.3, w.y - bh*2, cx, w.y - bh*3.4); ctx.quadraticCurveTo(cx + rx*.3, w.y - bh*2, cx + rx*.85, w.y - ry*.2); ctx.fill();
+      // rock
+      ctx.beginPath();
+      w.rock.forEach((k, i) => { const a = i/w.rock.length*Math.PI*2; const x = cx + Math.cos(a)*rx*k, y = w.y + Math.sin(a)*ry*k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.closePath();
+      const rg = ctx.createRadialGradient(cx - rx*.3, w.y - ry*.4, 2, cx, w.y, rx*1.1);
+      rg.addColorStop(0, "#8a7a6c"); rg.addColorStop(.6, "#4d433c"); rg.addColorStop(1, "#2a2420");
+      ctx.shadowColor = isT ? "#7ff0d0" : "#ff8a3d"; ctx.shadowBlur = isT ? 24 : 16;
+      ctx.fillStyle = rg; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.lineWidth = isT ? 2.5 : 2; ctx.strokeStyle = isT ? "#7ff0d0" : "#ffb35c"; ctx.stroke();
+      ctx.fillStyle = "#00000040";
+      w.craters.forEach(c => { ctx.beginPath(); ctx.ellipse(cx + c[0]*rx, w.y + c[1]*ry, c[2]*ry, c[2]*ry*.7, 0, 0, 7); ctx.fill(); });
+      ctx.fillStyle = "#ffc56b"; ctx.fillText(done, tx, w.y + 1);
+      ctx.fillStyle = "#fff8ee"; ctx.fillText(rest, tx + ctx.measureText(done).width, w.y + 1);
+      continue;
+    }
+    if (diff === 0){ // balloon
+      const rx = w.w/2 + 8, ry = Math.max(bh*.95, rx*.62), by = w.y;
+      const sway = Math.sin(performance.now()*.002 + w.wob)*4;
+      // string
+      ctx.strokeStyle = "#dfeceacc"; ctx.lineWidth = 1.3; ctx.beginPath();
+      ctx.moveTo(cx, by + ry + 6);
+      ctx.bezierCurveTo(cx + 8 + sway, by + ry + 18, cx - 8 - sway, by + ry + 30, cx + sway, by + ry + 42);
+      ctx.stroke();
+      // body
+      ctx.beginPath(); ctx.ellipse(cx, by, rx, ry, 0, 0, 7);
+      const bg = ctx.createRadialGradient(cx - rx*.35, by - ry*.4, 2, cx, by, rx*1.15);
+      bg.addColorStop(0, "#ffffff"); bg.addColorStop(.25, w.col); bg.addColorStop(1, shade(w.col));
+      ctx.shadowColor = isT ? "#7ff0d0" : "#00000055"; ctx.shadowBlur = isT ? 24 : 10;
+      ctx.fillStyle = bg; ctx.fill(); ctx.shadowBlur = 0;
+      if (isT){ ctx.lineWidth = 3; ctx.strokeStyle = "#7ff0d0"; ctx.stroke(); }
+      // knot
+      ctx.fillStyle = shade(w.col); ctx.beginPath(); ctx.moveTo(cx, by + ry - 2); ctx.lineTo(cx - 6, by + ry + 7); ctx.lineTo(cx + 6, by + ry + 7); ctx.fill();
+      // shine
+      ctx.fillStyle = "#ffffff88"; ctx.beginPath(); ctx.ellipse(cx - rx*.5, by - ry*.45, rx*.12, ry*.22, -.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "#0b1d2666"; ctx.fillText(done, tx, by + 1);
+      ctx.fillStyle = "#0b1d26"; ctx.fillText(rest, tx + ctx.measureText(done).width, by + 1);
+      continue;
+    }
+    // tail
+    const tg = ctx.createLinearGradient(cx, w.y - bh*2.6, cx, w.y);
+    tg.addColorStop(0, "rgba(255,107,90,0)"); tg.addColorStop(1, isT ? "rgba(127,240,208,.55)" : "rgba(255,107,90,.45)");
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(cx - w.w*.32, w.y - bh*.3); ctx.lineTo(cx, w.y - bh*2.8); ctx.lineTo(cx + w.w*.32, w.y - bh*.3); ctx.fill();
+    // body
+    ctx.shadowColor = isT ? "#7ff0d0" : "#ff6b5a"; ctx.shadowBlur = isT ? 22 : 12;
+    ctx.fillStyle = isT ? "#0c2a2e" : "#1b2026";
+    roundRect(w.x, w.y - bh/2, w.w, bh, bh/2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2; ctx.strokeStyle = isT ? "#7ff0d0" : "#ff6b5a"; ctx.stroke();
+    // text
+    ctx.fillStyle = "#7ff0d0"; ctx.fillText(done, tx, w.y + 1);
+    ctx.fillStyle = "#f4fbfa"; ctx.fillText(rest, tx + ctx.measureText(done).width, w.y + 1);
+  }
+}
+
+function drawParts(dt){
+  for (let i = S.parts.length - 1; i >= 0; i--){
+    const p = S.parts[i];
+    p.vy += 420*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt*1.4;
+    if (p.life <= 0){ S.parts.splice(i,1); continue; }
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSnow(dt){
+  const air = THEMES[diff].air;
+  if (air === "none") return;
+  if (air === "embers"){
+    for (const f of flakes){
+      if (!reduce){ f.y += dt*.05*f.s; f.x += Math.sin(f.y*14 + f.s*9)*.0006; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }
+      ctx.fillStyle = f.s > .7 ? "#ffb35ccc" : "#ff7a3d99";
+      ctx.beginPath(); ctx.arc(f.x*W, f.y*H, 1.4*f.s, 0, 7); ctx.fill();
+    }
+    return;
+  }
+  if (air === "rain"){
+    ctx.strokeStyle = "#9ad9f566"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (const f of flakes){
+      if (!reduce){ f.y += dt*.9*f.s; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }
+      const x = f.x*W, y = f.y*H;
+      ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 14*f.s);
+    }
+    ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = "#ffffffaa";
+  for (const f of flakes){
+    if (!reduce){ f.y += dt*.03*f.s; f.x += Math.sin(f.y*20)*.0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }
+    ctx.beginPath(); ctx.arc(f.x*W, f.y*H, 1.6*f.s, 0, 7); ctx.fill();
+  }
+}
+
+let last = performance.now();
+function frame(t){
+  const dt = Math.min((t - last)/1000, .05); last = t;
+  if (S.running && !S.paused){
+    S.playTime += dt;
+    S.spawnT -= dt;
+    if (S.spawnT <= 0){ spawn(); S.spawnT = Math.max(.75, 2.6 - S.level*.2) / DIFF[diff].spawn * (.8 + Math.random()*.4); }
+    S.waterShown += (S.water - S.waterShown) * Math.min(1, dt*4);
+    const gy = DIFF[diff].letters ? waterY() - (W < 520 ? 30 : 36)*.62 : diff === 0 ? groundY() - (W < 520 ? 30 : 36) - 44 : groundY() - 10;
+    for (let i = S.words.length - 1; i >= 0; i--){
+      const w = S.words[i];
+      w.y += w.v*dt;
+      if (w.y >= gy){ S.words.splice(i,1); landed(w); if (!S.running) break; }
+    }
+    if (Math.floor(S.playTime*2) !== Math.floor((S.playTime-dt)*2)) hud();
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (S.shake > 0){ S.shake -= dt; const m = S.shake*18; ctx.translate((Math.random()-.5)*m, (Math.random()-.5)*m); }
+  drawScene(t);
+  drawSnow(dt);
+  drawWords(dt);
+  drawParts(dt);
+  if (S.flash){
+    const f = S.flash;
+    ctx.fillStyle = f > 0 ? `rgba(255,107,90,${f*.6})` : `rgba(127,240,208,${-f*.25})`;
+    ctx.fillRect(-20,-20,W+40,H+40);
+    S.flash = f > 0 ? Math.max(0, f - dt) : Math.min(0, f + dt);
+    if (f < 0 && f > -.55){ ctx.fillStyle = "#eef6f4"; ctx.font = `400 ${Math.min(40, W*.07)}px "Rubik Mono One", sans-serif`; ctx.textAlign = "center"; ctx.fillText("Level " + S.level, W/2, H*.42); ctx.textAlign = "start"; }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+tap.addEventListener("input", () => { for (const ch of tap.value) typeChar(ch); tap.value = ""; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ if (S.running) pause(!S.paused); return; }
+  if (e.key === "Enter"){
+    if (!S.running && document.activeElement?.tagName !== "BUTTON"){ e.preventDefault(); start(); }
+    else if (S.paused){ e.preventDefault(); pause(false); }
+    return;
+  }
+  if (e.key === "Backspace" && S.running){ e.preventDefault(); if (S.target){ S.target.typed = 0; S.target = null; } return; }
+  if (document.activeElement !== tap && e.key.length === 1 && /[a-z]/i.test(e.key) && !e.ctrlKey && !e.metaKey && S.running){
+    e.preventDefault(); typeChar(e.key); focusTap();
+  }
+});
+game.addEventListener("pointerdown", e => { if (S.running && !S.paused && !e.target.closest("button")) { e.preventDefault(); focusTap(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.running && !S.paused) pause(true); });
+
+$("startBtn").onclick = start;
+$("againBtn").onclick = start;
+$("resumeBtn").onclick = () => pause(false);
+$("hRestart").onclick = () => start();
+$("hSound").onclick = () => { audioOn(); setMuted(!muted); if (!muted) sfx.key(); if (S.running && !S.paused) focusTap(); };
+setMuted(muted);
+$("pRestart").onclick = () => start();
+const menu = () => { S = newState(); houses.forEach(h => h.alive = true); hud(); $("pauseOv").hidden = true; $("endOv").hidden = true; $("bestLine").textContent = best ? `Your best: ${best.toLocaleString()}` : ""; $("startOv").hidden = false; $("startBtn").focus(); };
+document.querySelectorAll(".menuBtn").forEach(b => b.onclick = menu);
+const levelBtns = [...document.querySelectorAll(".levels button")];
+const setDiff = d => { diff = d; levelBtns.forEach(b => b.setAttribute("aria-pressed", +b.dataset.d === d)); try { localStorage.setItem("wordfall-diff", d); } catch(e) {} hud(); };
+levelBtns.forEach(b => b.onclick = () => setDiff(+b.dataset.d));
+setDiff(diff);
+$("bestLine").textContent = best ? `Your best: ${best.toLocaleString()}` : "";
+
+const ro = new ResizeObserver(resize); ro.observe(cv);
+resize();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
