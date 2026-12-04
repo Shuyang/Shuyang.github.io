@@ -1,24 +1,64 @@
 ---
 layout: default_markdown
 title: Projects
+# Newest first. To add a project, add an entry at the top.
+# Optional: `image` (a 400x300 PNG in project/screenshots/, without extension) adds a thumbnail.
+projects:
+  - name: VocabRiver
+    url: https://github.com/Shuyang/VocabRiver
+    image: vocabriver
+    date: 2019
+    tech: Chrome extension · JavaScript
+    note: Builds vocabulary flashcards from your lookups on dictionary sites and shows them on the new tab page.
+    links:
+      - label: Chrome Web Store
+        url: https://chromewebstore.google.com/detail/vocabriver/iiahnbiaogfbmjjfchcpbalkkabhphll
+      - label: Code
+        url: https://github.com/Shuyang/VocabRiver
+  - name: This Website
+    url: https://github.com/Shuyang/Shuyang.github.io
+    image: website
+    date: 2013
+    tech: Jekyll · GitHub Pages
+    note: The website you are visiting now!
+    links:
+      - label: Code
+        url: https://github.com/Shuyang/Shuyang.github.io
+  - name: Automatic Paper Reviewer
+    url: https://github.com/Shuyang/uic-automatic-reviewer
+    image: paper-reviewer
+    date: 2012
+    tech: Java
+    note: "A smart program decides whether your paper should be accepted by ACL (or another computer science conference). Well, don't take it too seriously ;)"
+    links:
+      - label: Code
+        url: https://github.com/Shuyang/uic-automatic-reviewer
 ---
+<style>
+.feed { margin-top: 36px; }
+.feed .item { display: flex; gap: 24px; align-items: center; justify-content: space-between; margin: 0 0 28px; }
+.feed .thumb { flex: 0 0 96px; width: 96px; height: 72px; object-fit: cover; border-radius: 4px; }
+.feed p { margin: 0; color: #666; }
+.feed .name a { color: #222; font-weight: 700; }
+.feed .name a:hover { color: #39c; }
+.feed .meta { font-size: 12px; }
+.feed .meta a { color: #666; text-decoration: underline; }
+.feed .meta a:hover { color: #39c; }
+</style>
 
-* [VocabRiver](https://github.com/Shuyang/VocabRiver)
-  * A chrome extension for vocabulary building.
-  * Create vocabulary flashcards based on your web history on dictionary sites (dictionary.com, google define etc.)
-  * Show flashcards on the new tab page.
-  * Install it for free from [the Chrome Web Store](https://chromewebstore.google.com/detail/vocabriver/iiahnbiaogfbmjjfchcpbalkkabhphll).
+Things I've built outside of work, newest first. For the games my daughter and I make together, see [Vibe Playing](/vibe/).
 
-* [My personal website](https://github.com/Shuyang/Shuyang.github.io)
-  * a.k.a. the website you are visiting now!
-  * Powered by Jekyll
-  * Hosted by Github pages
-  * Check the code [here](https://github.com/Shuyang/Shuyang.github.io).
-
-* Automatic paper reviewer 
-  * A smart program decides whether your paper should be accepted by ACL (and other computer science conference) or not! 
-  * well, don't be too serious ;)
-  * Check the code [here](https://github.com/Shuyang/uic-automatic-reviewer).
-
-
-
+<div class="feed">
+{%- for project in page.projects %}
+<div class="item">
+<div>
+<p class="name"><a href="{{ project.url }}">{{ project.name }}</a></p>
+<p>{{ project.note }}</p>
+<p class="meta">{{ project.date }} · {{ project.tech }}{% for link in project.links %} · <a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}</p>
+</div>
+{%- if project.image %}
+<img class="thumb" src="screenshots/{{ project.image }}.png" alt="" width="96" height="72">
+{%- endif %}
+</div>
+{%- endfor %}
+</div>
