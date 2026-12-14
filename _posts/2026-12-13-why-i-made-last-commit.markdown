@@ -1,6 +1,7 @@
 ---
 layout: default_markdown
 title: "Why I Made Last Commit"
+display_title: "Why I Made <em>Last Commit</em>"
 date: 2026-12-13 12:00:00 -0800
 summary: "A love song to the years we spent working together."
 categories: link

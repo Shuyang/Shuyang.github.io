@@ -28,7 +28,7 @@
         </p>
       </header>
       <section>
-        <h1>{{ page.title }}</h1>
+        <h1>{{ page.display_title | default: page.title }}</h1>
         <p>{{ page.date | date: "%B %d, %Y" }}</p>
      {{ content | markdownify }}
       </section>
