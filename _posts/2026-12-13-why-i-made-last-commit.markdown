@@ -19,7 +19,7 @@ While I'm an engineer, I've never quite been the stereotypical STEM kid who find
 
 What I would miss most about work is not the satisfaction of fixing a particularly difficult bug or being the smartest person in the room coming up with an ingenious solution. It's the time I spent with the people around me, working toward something we cared about together.
 
-*Last Commit* is a reflection on the decade-plus I've spent working alongside people across three tech companies, and a tribute to that part of my life and the people who shared it with me. In the game, I see a campus that reminds me of the places I've worked, products that remind me of the things I've built, and characters that remind me of the people I've worked with, all seen through the golden lens of nostalgia.
+[*Last Commit*](https://github.com/Shuyang/last-commit) is a reflection on the decade-plus I've spent working alongside people across three tech companies, and a tribute to that part of my life and the people who shared it with me. In the game, I see a campus that reminds me of the places I've worked, products that remind me of the things I've built, and characters that remind me of the people I've worked with, all seen through the golden lens of nostalgia.
 
 I still don't have an answer to the difficult question of what we will do when we no longer need to work. But perhaps I'm exploring that question by writing a love song to the years we spent working together.
 
