@@ -8,6 +8,8 @@ categories: link
 permalink: /link/2026/12/13/why-i-made-last-commit.html
 ---
 
+[GitHub](https://github.com/Shuyang/last-commit) · [Play in English](https://shuyangl.com/last-commit/en/) · [中文](https://shuyangl.com/last-commit/zh/)
+
 I've been imagining what life would be like without the necessity of producing things.
 
 If AI becomes a hundred times more productive than us at making things, in the best-case scenario, we will be freed from work, and simply living our lives will become what we do.
