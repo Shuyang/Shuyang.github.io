@@ -1,0 +1,14 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://shuyangl.com/</loc></url>
+  <url><loc>https://shuyangl.com/vibe/</loc></url>
+  <url><loc>https://shuyangl.com/project/</loc></url>
+  <url><loc>https://shuyangl.com/posts/</loc></url>
+  {% for post in site.posts %}<url><loc>https://shuyangl.com{{ post.url }}</loc><lastmod>{{ post.date | date_to_xmlschema }}</lastmod></url>
+  {% endfor %}<!-- Last Commit is served from the Shuyang/last-commit repo's Pages under this domain -->
+  <url><loc>https://shuyangl.com/last-commit/en/</loc></url>
+  <url><loc>https://shuyangl.com/last-commit/zh/</loc></url>
+</urlset>

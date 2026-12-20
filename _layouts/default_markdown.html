@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="chrome=1">
     <title>{% if page.title %}{{ page.title }} | {% endif %}Shuyang Lin</title>
+    {% if page.summary %}<meta name="description" content="{{ page.summary | strip_html | escape }}">
+    <meta property="og:title" content="{{ page.title | escape }}">
+    <meta property="og:description" content="{{ page.summary | strip_html | escape }}">{% endif %}
+    <link rel="canonical" href="https://shuyangl.com{{ page.url | replace: 'index.html', '' }}">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
