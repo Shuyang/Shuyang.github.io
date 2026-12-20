@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://shuyangl.com/sitemap.xml
+Sitemap: https://shuyangl.com/last-commit/sitemap.xml

@@ -8,7 +8,5 @@ layout: null
   <url><loc>https://shuyangl.com/project/</loc></url>
   <url><loc>https://shuyangl.com/posts/</loc></url>
   {% for post in site.posts %}<url><loc>https://shuyangl.com{{ post.url }}</loc><lastmod>{{ post.date | date_to_xmlschema }}</lastmod></url>
-  {% endfor %}<!-- Last Commit is served from the Shuyang/last-commit repo's Pages under this domain -->
-  <url><loc>https://shuyangl.com/last-commit/en/</loc></url>
-  <url><loc>https://shuyangl.com/last-commit/zh/</loc></url>
+  {% endfor %}<!-- Last Commit (/last-commit/en/, /zh/) has its own sitemap with lastmod + images, built by the Shuyang/last-commit repo: see robots.txt -->
 </urlset>
