@@ -309,6 +309,8 @@ footer {
 .subscribe-box button {
   display:flex;
   align-items:center;
+  flex:none;
+  white-space:nowrap;
   height:26px;
   padding:0 11px;
   color:#222;
