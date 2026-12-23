@@ -2,8 +2,8 @@
 layout: default_markdown
 title: "Clarity and Precision, from an Egg’s Point of View"
 date: 2026-02-02
-summary: "What do you do when you work for someone else and suddenly find yourself up against changes you can’t control and forces you’re no match for?"
-description: "What do you do when you work for someone else and suddenly find yourself up against changes you can’t control and forces you’re no match for?"
+summary: "If you’re the egg and the tech industry is the wall, what do you do when the wall starts closing in?"
+description: "If you’re the egg and the tech industry is the wall, what do you do when the wall starts closing in?"
 categories: link
 permalink: /link/2026/02/02/clarity-and-precision-from-an-eggs-point-of-view.html
 ---
