@@ -3,7 +3,7 @@ layout: default
 title: Posts
 ---
 
-<p>New posts by <a href="/feed.xml">RSS</a>: paste this link into any feed reader.</p>
+{% include subscribe.html %}
 
 <ul class="posts">
    {% for post in site.posts %}

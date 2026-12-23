@@ -36,6 +36,10 @@
         <h1>{{ page.display_title | default: page.title }}</h1>
         <p>{{ page.date | date: "%B %d, %Y" }}</p>
      {{ content | markdownify }}
+        {%- if page.collection == 'posts' %}
+        <hr>
+        {% include subscribe.html %}
+        {%- endif %}
       </section>
       <footer>
         <p><small>Site powered by <a href="http://pages.github.com/">Github Pages</a> and <a  href="http://jekyllrb.com/">Jekyll</a>.<br> 
