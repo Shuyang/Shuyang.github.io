@@ -3,6 +3,8 @@ layout: default
 title: Posts
 ---
 
+<p>New posts by <a href="/feed.xml">RSS</a>: paste this link into any feed reader.</p>
+
 <ul class="posts">
    {% for post in site.posts %}
      <li><span>{{ post.date | date_to_string }}</span> &raquo; <a href="{{ post.url }}">{{ post.display_title | default: post.title }} </a>

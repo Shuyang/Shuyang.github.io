@@ -4,6 +4,7 @@ title: "Why I Made Last Commit"
 display_title: "Why I Made <em>Last Commit</em>"
 date: 2026-12-13 12:00:00 -0800
 summary: "A love song to the years we spent working together."
+description: "A love song to the years we spent working together."
 categories: link
 permalink: /link/2026/12/13/why-i-made-last-commit.html
 ---

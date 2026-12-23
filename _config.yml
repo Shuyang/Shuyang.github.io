@@ -1,7 +1,13 @@
 # Site settings
 name: Shuyang's site
-title: Shuyang's site
-description: Personal website of Shuyang Lin
+title: Shuyang Lin
+description: Making things for fun & making fun of things.
+url: https://shuyangl.com
+author:
+  name: Shuyang Lin
+
+plugins:
+  - jekyll-feed
 
 # Build settings
 markdown: kramdown
