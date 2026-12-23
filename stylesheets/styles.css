@@ -261,3 +261,66 @@ footer {
     color:#444;
   }
 }
+
+/* Email signup (_includes/subscribe.html) */
+.subscribe {
+  margin:0 0 20px;
+}
+
+.subscribe p {
+  margin:0 0 10px;
+}
+
+.subscribe-box {
+  display:flex;
+  align-items:center;
+  padding:0 10px 0 14px;
+  border:1px solid #e5e5e5;
+  border-radius:12px;
+}
+
+.subscribe-box:focus-within {
+  border-color:#39c;
+}
+
+.subscribe-box input,
+.subscribe-box button {
+  font:inherit;
+  margin:0;
+  border:0;
+  -webkit-appearance:none;
+  appearance:none;
+}
+
+.subscribe-box input {
+  flex:1;
+  min-width:0;
+  padding:12px 10px 12px 0;
+  color:#222;
+  background:none;
+  outline:none;
+}
+
+.subscribe-box input::placeholder {
+  color:#777;
+  opacity:1;
+}
+
+.subscribe-box button {
+  display:flex;
+  align-items:center;
+  height:26px;
+  padding:0 11px;
+  color:#222;
+  font-size:13px;
+  line-height:1;
+  font-weight:400;
+  background:#f1f1f1;
+  border-radius:999px;
+  cursor:pointer;
+}
+
+.subscribe-box button:hover,
+.subscribe-box button:focus-visible {
+  background:#e5e5e5;
+}
