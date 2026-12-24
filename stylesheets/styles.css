@@ -262,6 +262,26 @@ footer {
   }
 }
 
+/* Newer / older links under the posts list */
+.pagination {
+  display:flex;
+  justify-content:space-between;
+  margin:0 0 20px;
+}
+
+.pagination span {
+  flex:1;
+  text-align:center;
+}
+
+.pagination span:first-child {
+  text-align:left;
+}
+
+.pagination span:last-child {
+  text-align:right;
+}
+
 /* Email signup (_includes/subscribe.html) */
 .subscribe {
   margin:0 0 20px;

@@ -8,6 +8,11 @@ author:
 
 plugins:
   - jekyll-feed
+  - jekyll-paginate
+
+# Splits the list in posts/index.html into /posts/, /posts/page2/, ...
+paginate: 6
+paginate_path: /posts/page:num/
 
 # Build settings
 markdown: kramdown
