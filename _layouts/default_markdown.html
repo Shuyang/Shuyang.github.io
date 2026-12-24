@@ -8,6 +8,11 @@
     <meta property="og:title" content="{{ page.title | escape }}">
     <meta property="og:description" content="{{ page.summary | strip_html | escape }}">{% endif %}
     <link rel="canonical" href="https://shuyangl.com{{ page.url | replace: 'index.html', '' }}">
+    {%- comment %} Noon UTC, so the calendar date is the same in the US, Europe and China. Medium's importer reads this to backdate a story. {% endcomment %}
+    {%- if page.collection == 'posts' %}
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="{{ page.date | date: '%Y-%m-%d' }}T12:00:00+00:00">
+    {%- endif %}
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -34,7 +39,7 @@
       </header>
       <section>
         <h1>{{ page.display_title | default: page.title }}</h1>
-        <p>{{ page.date | date: "%B %d, %Y" }}</p>
+        <p><time datetime="{{ page.date | date: '%Y-%m-%d' }}T12:00:00+00:00">{{ page.date | date: "%B %d, %Y" }}</time></p>
      {{ content | markdownify }}
         {%- if page.collection == 'posts' %}
         <hr>
